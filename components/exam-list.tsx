@@ -1,0 +1,9 @@
+'use client';
+
+export type ExamListRow = { id: string; title: string; description: string; duration_minutes: number; status: 'draft' | 'published'; created_at: string };
+
+export default function ExamList({ exams, loading, onNew, onManage, allowCreate = true }: { exams: ExamListRow[]; loading: boolean; onNew: () => void; onManage: (id: string) => void; allowCreate?: boolean }) {
+  return <section className="panel"><div className="panel-head"><div><div className="panel-title">{allowCreate ? 'All examinations' : 'Available examinations'}</div><div className="panel-subtitle">{allowCreate ? 'Open a draft to add questions, publish it, and review submissions.' : 'Choose an assessment published by your examiner.'}</div></div>{allowCreate&&<button className="button primary" onClick={onNew}>＋ New examination</button>}</div>
+    {loading?<div className="panel-subtitle" style={{padding:16}}>Loading exams…</div>:exams.length===0?<div className="auth-notice" style={{marginTop:12}}>{allowCreate?'No exams yet. Create a draft to add your questions.':'No published exams are available yet.'}</div>:<table className="exam-list"><thead><tr><th>EXAMINATION</th><th>STATUS</th><th>DURATION</th><th>UPDATED</th><th>ACTION</th></tr></thead><tbody>{exams.map(exam=><tr key={exam.id}><td><div className="exam-name">{exam.title}</div><div className="exam-meta">{exam.description||'Multiple-choice assessment'}</div></td><td><span className={`status ${exam.status==='published'?'live':'draft'}`}>{exam.status==='published'?'Published':'Draft'}</span></td><td>{exam.duration_minutes} min</td><td>{new Date(exam.created_at).toLocaleDateString()}</td><td><button className="text-action" onClick={()=>onManage(exam.id)}>{allowCreate&&exam.status==='draft'?'Open draft':'View exam'} →</button></td></tr>)}</tbody></table>}
+  </section>;
+}
