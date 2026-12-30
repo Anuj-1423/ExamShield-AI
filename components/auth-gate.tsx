@@ -76,8 +76,12 @@ export default function AuthGate(){
     try{
       const response=await fetch(`${supabaseUrl}/auth/v1/signup`,{method:'POST',headers:{'Content-Type':'application/json',apikey:publishableKey!},body:JSON.stringify({email:email.trim(),password,data:{full_name:fullName.trim(),role:registerRole.toLowerCase()}})});
       const data=await response.json();if(!response.ok){const message=data.msg??data.message??'';if(String(message).toLowerCase().includes('invitation'))throw new Error('This Supabase project still requires invitation codes. Run the open role registration migration from the project’s supabase/migrations folder, then try again.');throw new Error(message||'Registration failed. Check your details and try again.');}
-      if(data.access_token&&data.refresh_token){await useSession({...data,expires_at:Date.now()/1000+(data.expires_in??3600)} as Session);return;}
-      setNotice('Account created. Check your email to confirm it, then sign in with your credentials.');setMode('signin');setPassword('');
+      const hasSession=Boolean(data.access_token&&data.refresh_token);
+      sessionStorage.removeItem(storageKey);
+      setSession(null);setRole(null);setMode('signin');setPassword('');
+      setNotice(hasSession
+        ? 'Account created. Sign in with your new credentials.'
+        : 'Account created. Check your email to confirm it, then sign in with your credentials.');
     }catch(e){setError(e instanceof Error?e.message:'Registration failed. Check your details and try again.');}
     finally{setBusy(false);}
   };

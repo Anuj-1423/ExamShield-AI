@@ -86,9 +86,11 @@ async function mockRoleLogin(page, role, email = `${role.toLowerCase()}@example.
 
 await check('registration screen layout, student signup, and registration success', async page => {
   let requestBody;
+  let sessionUserRequests=0;
+  await page.route(`${supabase}/auth/v1/user`, route => { sessionUserRequests++; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'new-student', email: 'student@example.test' }) }); });
   await page.route(`${supabase}/auth/v1/signup`, async route => {
     requestBody = JSON.parse(route.request().postData() || '{}');
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'new-student', email: requestBody.email }, session: null }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'signup-access', refresh_token: 'signup-refresh', expires_in: 3600, user: { id: 'new-student', email: requestBody.email } }) });
   });
   await page.goto(origin);
   await page.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
@@ -99,7 +101,10 @@ await check('registration screen layout, student signup, and registration succes
   await page.getByLabel('Email address').fill('student@example.test');
   await page.getByLabel('Password').fill('Student-password-123');
   await page.getByRole('button', { name: 'Create account', exact: true }).last().click();
-  await page.getByText('Account created. Check your email', { exact: false }).waitFor();
+  await page.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
+  await page.getByText('Account created. Sign in with your new credentials.', { exact: true }).waitFor();
+  assert.equal(await page.locator('.main-area').count(),0,'Signup must not open a role workspace.');
+  assert.equal(sessionUserRequests,0,'Signup must not consume its returned session.');
   assert.equal(requestBody.data.role, 'student');
   assert.equal(requestBody.data.full_name, 'Student Example');
 });
